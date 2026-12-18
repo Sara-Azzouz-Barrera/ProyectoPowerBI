@@ -1,0 +1,21 @@
+# Entorno virtual
+.venv/
+
+# Python
+__pycache__/
+*.pyc
+
+# Variables de entorno y credenciales
+.env
+.env.*
+!.env.example
+
+# Datos
+data/raw/*
+data/processed/*
+
+# Modelos generados
+models/*
+
+# VS Code
+.vscode/

@@ -1,0 +1,13 @@
+pandas
+numpy
+scikit-learn
+pymongo
+python-dotenv
+streamlit
+plotly
+matplotlib
+seaborn
+requests
+openpyxl
+xlrd
+xarray
