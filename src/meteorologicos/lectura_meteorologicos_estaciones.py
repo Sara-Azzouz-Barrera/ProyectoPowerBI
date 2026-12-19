@@ -38,7 +38,7 @@ def insertar_mongodb(coleccion, registros):
         documento = {
             "codigo_estacion": registro["codi_estacio"],
             "nombre_estacion": registro["nom_estacio"],
-            "codigo_municipio": registro["codi_municipi"]
+            "nombre_municipio": registro["nom_municipi"]
         }
 
         operaciones.append(
