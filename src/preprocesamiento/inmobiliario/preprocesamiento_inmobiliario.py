@@ -13,36 +13,24 @@ from pymongo import MongoClient
 load_dotenv()
 
 MONGODB_URI = os.getenv("MONGODB_URI")
-MONGODB_URI_LOCAL = os.getenv("MONGODB_URI_LOCAL")
 
 if not MONGODB_URI:
     raise ValueError("No se ha encontrado MONGODB_URI en el fichero .env")
 
-if not MONGODB_URI_LOCAL:
-    raise ValueError("No se ha encontrado MONGODB_URI_LOCAL en el fichero .env")
-
-# Atlas: origen de los datos.
-client_origen = MongoClient(
+# Conexión con MongoDB Atlas
+client = MongoClient(
     MONGODB_URI,
     serverSelectionTimeoutMS=10000
 )
 
-# MongoDB local: destino de los datos.
-client_destino = MongoClient(
-    MONGODB_URI_LOCAL,
-    serverSelectionTimeoutMS=10000
-)
-
 try:
-    # Comprobar ambas conexiones.
-    client_origen.admin.command("ping")
-    client_destino.admin.command("ping")
+    # Comprobar conexión
+    client.admin.command("ping")
 
     print("Conexión con MongoDB Atlas establecida.")
-    print("Conexión con MongoDB local establecida.")
 
-    db_origen = client_origen["dataLake"]
-    db_destino = client_destino["datawarehouse"]
+    db_origen = client["dataLake"]
+    db_destino = client["dataWarehouse"]
 
     coleccion_origen = db_origen["datos_inmobiliarios"]
     coleccion_destino = db_destino["datos_inmobiliarios"]
@@ -312,7 +300,7 @@ try:
     print(f"Registros finales: {len(registros_finales)}")
 
     # ========================================================
-    # 11. GUARDADO EN DATAWAREHOUSE LOCAL
+    # 11. GUARDADO EN DATAWAREHOUSE DE ATLAS
     # ========================================================
 
     if not registros_finales:
@@ -321,7 +309,7 @@ try:
             "No se ha modificado la colección definitiva."
         )
 
-    print("\nGuardando los datos en MongoDB local...")
+    print("\nGuardando los datos en MongoDB Atlas...")
 
     # Eliminar una posible colección temporal de una ejecución anterior.
     coleccion_temporal.drop()
@@ -351,16 +339,18 @@ try:
             "con el número de registros procesados."
         )
 
-    # Publicar los datos: sustituir la colección definitiva local.
-    coleccion_temporal.rename(
-        "datos_inmobiliarios",
-        dropTarget=True
-    )
+    # Publicar los datos: sustituir la colección definitiva.
+    # Se utiliza renameCollection mediante el comando de Atlas.
+    client.admin.command({
+        "renameCollection": "dataWarehouse.datos_inmobiliarios_temp",
+        "to": "dataWarehouse.datos_inmobiliarios",
+        "dropTarget": True
+    })
 
     print(
         "\nPreprocesamiento finalizado correctamente. "
         f"Se han guardado {total_temporal} registros "
-        "en datawarehouse.datos_inmobiliarios (MongoDB local)."
+        "en dataWarehouse.datos_inmobiliarios (MongoDB Atlas)."
     )
 
 except Exception as error:
@@ -368,6 +358,5 @@ except Exception as error:
     raise
 
 finally:
-    client_origen.close()
-    client_destino.close()
-    print("\nConexiones con MongoDB cerradas.")
+    client.close()
+    print("\nConexión con MongoDB Atlas cerrada.")
